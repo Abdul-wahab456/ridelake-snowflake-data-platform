@@ -1,0 +1,4 @@
+complaint_id,trip_id,complaint_ts_utc,description
+C-TP-105,TP001104,2026-12-02 01:58:00,The ride never arrived and I had to reschedule my dental appointment.
+C-TP-106,TP001122,2026-12-01 17:16:00,Dispatcher put me on hold for 35 minutes when I called to confirm my ride.
+TRAILER,2

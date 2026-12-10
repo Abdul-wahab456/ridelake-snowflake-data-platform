@@ -1,0 +1,31 @@
+# SOURCES: the tables dbt reads but does not build. dbt only reads them; the framework
+# fills SILVER and CONFIG holds the vendor and market lists.
+# {{ source('silver', 'trip') }} in a model becomes RIDELAKE_DEV.SILVER.TRIP (or _PROD).
+version: 2
+
+sources:
+  - name: silver
+    description: Clean Iceberg tables written by the RAW -> SILVER framework (one table per entity, all vendors).
+    database: "{{ target.database }}"
+    schema: SILVER
+    loaded_at_field: updated_ts
+    freshness:                       # dbt source freshness: warn if nothing new for 2 days
+      warn_after: {count: 2, period: day}
+    tables:
+      - name: trip
+        description: One row per trip leg, all vendors. Key VENDOR_CODE + TRIP_ID + LEG_NO.
+      - name: invoice
+        description: One row per invoice. Key VENDOR_CODE + INVOICE_ID.
+      - name: complaint
+        description: One row per member complaint. Key VENDOR_CODE + COMPLAINT_ID.
+      - name: vendor_fleet
+        description: Vehicles per vendor and type, from the shared reference file.
+        freshness: null              # reference data: sent once, not daily
+
+  - name: config
+    description: Framework configuration; GOLD reuses the vendor and market lists.
+    database: "{{ target.database }}"
+    schema: CONFIG
+    tables:
+      - name: cfg_vendor
+      - name: cfg_market

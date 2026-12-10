@@ -1,0 +1,4 @@
+faker>=40
+snowflake-cli>=3.0
+dbt-core>=1.12,<1.13
+dbt-snowflake>=1.12,<1.13

@@ -1,0 +1,139 @@
+# Descriptions (they become Snowflake table/column comments) and TESTS.
+# dbt build runs every test after building the model; a failed test stops the models after it.
+#   unique / not_null       the key really identifies one row and is never empty
+#   relationships           every key in a fact exists in its dimension (no orphan rows)
+#   accepted_values         a code column only holds the expected codes
+version: 2
+
+models:
+  # ------------------------------------------------------------------ dimensions
+  - name: dim_date
+    description: Calendar, one row per day 2026-2027. Join facts on date_key (YYYYMMDD).
+    columns:
+      - name: date_key
+        description: YYYYMMDD as a number, e.g. 20261201.
+        data_tests: [unique, not_null]
+
+  - name: dim_vendor
+    description: The 4 transport vendors, with file format and fleet size.
+    columns:
+      - name: vendor_key
+        description: Surrogate key = md5(vendor_code).
+        data_tests: [unique, not_null]
+      - name: vendor_code
+        data_tests: [unique, not_null]
+      - name: total_vehicles
+        description: Vehicles of all types, from the reference fleet file.
+
+  - name: dim_market
+    description: Markets (US states) and their time zones.
+    columns:
+      - name: market_key
+        description: Surrogate key = md5(market_code).
+        data_tests: [unique, not_null]
+      - name: market_code
+        data_tests: [unique, not_null]
+
+  - name: dim_member
+    description: Members (patients). Shared across vendors; details from the latest trip (type 1).
+    columns:
+      - name: member_key
+        description: Surrogate key = md5(member_id).
+        data_tests: [unique, not_null]
+      - name: member_id
+        data_tests: [unique, not_null]
+      - name: age_band
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['18-29', '30-44', '45-64', '65-79', '80+', 'UNKNOWN']
+
+  # ------------------------------------------------------------------ facts
+  - name: fct_trip_leg
+    description: One row per trip leg, all vendors. Flags is_completed / is_no_show / is_cancelled are 0 or 1.
+    columns:
+      - name: trip_leg_key
+        description: Surrogate key = md5(vendor_code, trip_id, leg_no).
+        data_tests: [unique, not_null]
+      - name: vendor_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_vendor'), field: vendor_key}
+      - name: market_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_market'), field: market_key}
+      - name: member_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_member'), field: member_key}
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_key}
+      - name: status_code
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['COMPLETED', 'NO_SHOW', 'CANCELLED']
+      - name: mode_code
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['AMBULATORY', 'WHEELCHAIR', 'STRETCHER']
+      - name: miles
+        description: Miles driven for the leg (0 when not completed).
+      - name: ride_minutes
+        description: Drop-off minus pickup, in minutes (NULL when there was no drop-off).
+
+  - name: fct_invoice
+    description: One row per invoice; billed_amount in USD.
+    columns:
+      - name: invoice_key
+        data_tests: [unique, not_null]
+      - name: vendor_key
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_vendor'), field: vendor_key}
+      - name: market_key
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_market'), field: market_key}
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_key}
+      - name: billed_amount
+        data_tests: [not_null]
+
+  - name: fct_complaint
+    description: One row per member complaint; member looked up from the trip.
+    columns:
+      - name: complaint_key
+        data_tests: [unique, not_null]
+      - name: vendor_key
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_vendor'), field: vendor_key}
+      - name: complaint_category
+        description: Keyword rules on the complaint text (Late pickup, Missed pickup, Driver behaviour, ...).
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Late pickup', 'Missed pickup', 'Driver behaviour', 'Vehicle condition', 'Billing', 'Dispatch', 'Compliment', 'Other']
+      - name: member_key
+        description: Member of the complained-about trip; NULL when that trip was rejected (QUARANTINE).
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_member'), field: member_key}
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_key}

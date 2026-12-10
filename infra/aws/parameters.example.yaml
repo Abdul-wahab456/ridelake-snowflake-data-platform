@@ -1,0 +1,22 @@
+# RideLake - CloudFormation parameters
+# "python ridelake.py aws deploy" copies this to parameters.yaml (git-ignored) on first run.
+# Phase 2 values are filled automatically by "python ridelake.py snowflake trust-values --write".
+# See docs/RIDELAKE_GUIDE.md.
+
+# ---- region: MUST be the Snowflake account region (SELECT CURRENT_REGION() -> AWS_AP_SOUTH_1 = ap-south-1) ----
+AwsRegion: ""              # used for every AWS call; not a CloudFormation parameter
+
+# ---- phase 1: buckets, roles (placeholder trust), budget ----
+ProjectPrefix: "ridelake"
+BucketSuffix: ""                 # optional, added to bucket names: "1" -> ridelake-landing1, ridelake-iceberg1
+LandingRetentionDays: "30"
+MonthlyBudgetUsd: "5"
+BudgetEmail: ""                 # your email for the AWS budget alert (optional)
+
+# ---- phase 2: after CREATE STORAGE INTEGRATION / CREATE EXTERNAL VOLUME in Snowflake ----
+SnowflakeIamUserArn: ""         # STORAGE_AWS_IAM_USER_ARN  (arn:aws:iam::123456789012:user/abc1-s-...)
+LandingExternalId: ""           # STORAGE_AWS_EXTERNAL_ID from DESC INTEGRATION RIDELAKE_S3_INT
+IcebergExternalId: ""           # STORAGE_AWS_EXTERNAL_ID from DESC EXTERNAL VOLUME RIDELAKE_ICEBERG_VOL
+
+# ---- phase 3: after the first CREATE PIPE ... AUTO_INGEST = TRUE ----
+SnowpipeSqsArn: ""              # notification_channel from SHOW PIPES (arn:aws:sqs:us-east-1:...)

@@ -1,0 +1,30 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Secrets and account-specific values - never commit
+.env
+*.p8
+*.pem
+config.toml
+connections.toml
+infra/aws/parameters.yaml
+
+# OS / editor
+.DS_Store
+Thumbs.db
+
+# dbt output
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+dbt/.user.yml
+
+# local tool folders
+.claude/
+.vscode/
+*.log
+
+# personal notes, kept locally, not published
+docs/snowflake_concept.md

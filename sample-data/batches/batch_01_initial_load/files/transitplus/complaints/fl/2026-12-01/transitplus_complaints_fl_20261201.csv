@@ -1,0 +1,6 @@
+complaint_id,trip_id,complaint_ts_utc,description
+C-TP-101,TP001065,2026-12-01 22:13:00,Van was dirty and the air conditioning did not work.
+C-TP-102,TP001043,2026-12-01 21:00:00,Seat belt in the back seat was broken.
+C-TP-103,TP001007,2026-12-01 22:04:00,Pickup was scheduled for 1:56 PM but the van did not show up until 35 minutes later.
+C-TP-104,TP001064,2026-12-02 01:37:00,Driver did not wait for me to be seated before driving off. I felt unsafe.
+TRAILER,4

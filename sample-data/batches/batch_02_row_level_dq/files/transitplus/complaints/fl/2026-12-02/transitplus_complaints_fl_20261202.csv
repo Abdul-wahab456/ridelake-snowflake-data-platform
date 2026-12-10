@@ -1,0 +1,4 @@
+complaint_id,trip_id,complaint_ts_utc,description
+C-TP-112,TP001173,2026-12-03 02:12:00,Dispatcher put me on hold for 35 minutes when I called to confirm my ride.
+C-TP-113,TP001192,2026-12-02 21:25:00,I received a bill for a trip I cancelled the day before.
+TRAILER,2

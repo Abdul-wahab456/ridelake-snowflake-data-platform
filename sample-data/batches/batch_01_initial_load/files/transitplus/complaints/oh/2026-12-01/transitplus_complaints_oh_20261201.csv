@@ -1,0 +1,7 @@
+complaint_id,trip_id,complaint_ts_utc,description
+C-TP-107,TP001140,2026-12-01 19:45:00,Driver marked me as a no-show but I was waiting at the front door the whole time.
+C-TP-108,TP001169,2026-12-01 19:59:00,Driver did not wait for me to be seated before driving off. I felt unsafe.
+C-TP-109,TP001133,2026-12-01 19:03:00,Driver did not wait for me to be seated before driving off. I felt unsafe.
+C-TP-110,TP001154,2026-12-02 00:50:00,The ride never arrived and I had to reschedule my behavioral health appointment.
+C-TP-111,TP001149,2026-12-02 00:33:00,Driver did not wait for me to be seated before driving off. I felt unsafe.
+TRAILER,5

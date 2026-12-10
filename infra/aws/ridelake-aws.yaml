@@ -1,0 +1,260 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  RideLake - AWS side of the Snowflake data platform. Two S3 buckets (vendor file
+  landing + Iceberg table storage), two least-privilege IAM roles that Snowflake
+  assumes, the S3 -> Snowpipe (SQS) event notification and a cost budget.
+  Deployed in 3 phases: see docs/RIDELAKE_GUIDE.md (section 4).
+
+Parameters:
+  ProjectPrefix:
+    Type: String
+    Default: ridelake
+    AllowedPattern: "^[a-z0-9-]{3,20}$"
+    Description: "Prefix for bucket and role names (buckets <prefix>-landing and <prefix>-iceberg). S3 names are global, so pick another prefix if taken."
+
+  BucketSuffix:
+    Type: String
+    Default: ""
+    AllowedPattern: "^[a-z0-9-]{0,10}$"
+    Description: "Optional text added to the end of both bucket names, e.g. 1 gives ridelake-landing1 and ridelake-iceberg1. Use it when a name is taken or still being released after a delete."
+
+  SnowflakeIamUserArn:
+    Type: String
+    Default: ""
+    Description: >-
+      Phase 2. STORAGE_AWS_IAM_USER_ARN from DESC INTEGRATION (and STORAGE_AWS_IAM_USER_ARN
+      from DESC EXTERNAL VOLUME, it is the same Snowflake user). Leave empty in phase 1.
+
+  LandingExternalId:
+    Type: String
+    Default: ""
+    Description: Phase 2. STORAGE_AWS_EXTERNAL_ID from DESC INTEGRATION RIDELAKE_S3_INT.
+
+  IcebergExternalId:
+    Type: String
+    Default: ""
+    Description: Phase 2. STORAGE_AWS_EXTERNAL_ID from DESC EXTERNAL VOLUME RIDELAKE_ICEBERG_VOL.
+
+  SnowpipeSqsArn:
+    Type: String
+    Default: ""
+    Description: >-
+      Phase 3. notification_channel from SHOW PIPES (one SQS queue per Snowflake account,
+      shared by all pipes). Leave empty until the first pipe exists.
+
+  LandingRetentionDays:
+    Type: Number
+    Default: 30
+    MinValue: 1
+    Description: Landing files are deleted after this many days (cost guardrail).
+
+  BudgetEmail:
+    Type: String
+    Default: ""
+    Description: Email address for the AWS budget alert. Leave empty to skip the budget.
+
+  MonthlyBudgetUsd:
+    Type: Number
+    Default: 5
+    Description: Monthly AWS budget for this project, in USD.
+
+Conditions:
+  HasSnowflake: !Not [!Equals [!Ref SnowflakeIamUserArn, ""]]
+  HasLandingExtId: !Not [!Equals [!Ref LandingExternalId, ""]]
+  HasIcebergExtId: !Not [!Equals [!Ref IcebergExternalId, ""]]
+  HasSqs: !Not [!Equals [!Ref SnowpipeSqsArn, ""]]
+  HasBudget: !Not [!Equals [!Ref BudgetEmail, ""]]
+
+Resources:
+  # ---------------------------------------------------------------- S3 buckets
+  LandingBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "${ProjectPrefix}-landing${BucketSuffix}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      LifecycleConfiguration:
+        Rules:
+          - Id: delete-landing-files
+            Status: Enabled
+            ExpirationInDays: !Ref LandingRetentionDays
+      # Phase 3: every new object -> Snowflake-managed SQS queue -> matching Snowpipe
+      NotificationConfiguration: !If
+        - HasSqs
+        - QueueConfigurations:
+            - Event: "s3:ObjectCreated:*"
+              Queue: !Ref SnowpipeSqsArn
+        - !Ref AWS::NoValue
+      Tags:
+        - { Key: project, Value: !Ref ProjectPrefix }
+        - { Key: purpose, Value: vendor-file-landing }
+
+  IcebergBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain          # holds the SILVER tables: never delete it with the stack by accident
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub "${ProjectPrefix}-iceberg${BucketSuffix}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      Tags:
+        - { Key: project, Value: !Ref ProjectPrefix }
+        - { Key: purpose, Value: iceberg-table-storage }
+
+  # ---------------------------------------------------------------- IAM roles
+  # Phase 1 trusts only this AWS account (placeholder). Phase 2 switches the trust
+  # to the Snowflake IAM user + external ID returned by DESC INTEGRATION / DESC EXTERNAL VOLUME.
+  LandingRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "${ProjectPrefix}-snowflake-landing-role"
+      Description: Assumed by the Snowflake storage integration to read vendor files.
+      MaxSessionDuration: 43200
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !If [HasSnowflake, !Ref SnowflakeIamUserArn, !Sub "arn:aws:iam::${AWS::AccountId}:root"]
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                sts:ExternalId: !If [HasLandingExtId, !Ref LandingExternalId, "0000"]
+      Policies:
+        - PolicyName: read-landing-bucket
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ReadObjects
+                Effect: Allow
+                Action: [s3:GetObject, s3:GetObjectVersion]
+                Resource: !Sub "${LandingBucket.Arn}/*"
+              - Sid: ListBucket
+                Effect: Allow
+                Action: [s3:ListBucket, s3:GetBucketLocation]
+                Resource: !GetAtt LandingBucket.Arn
+      Tags:
+        - { Key: project, Value: !Ref ProjectPrefix }
+
+  IcebergRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "${ProjectPrefix}-snowflake-iceberg-role"
+      Description: Assumed by the Snowflake external volume to read and write Iceberg files.
+      MaxSessionDuration: 43200
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !If [HasSnowflake, !Ref SnowflakeIamUserArn, !Sub "arn:aws:iam::${AWS::AccountId}:root"]
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                sts:ExternalId: !If [HasIcebergExtId, !Ref IcebergExternalId, "0000"]
+      Policies:
+        - PolicyName: readwrite-iceberg-bucket
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ReadWriteObjects
+                Effect: Allow
+                Action:
+                  - s3:PutObject
+                  - s3:GetObject
+                  - s3:GetObjectVersion
+                  - s3:DeleteObject
+                  - s3:DeleteObjectVersion
+                Resource: !Sub "${IcebergBucket.Arn}/*"
+              - Sid: ListBucket
+                Effect: Allow
+                Action: [s3:ListBucket, s3:GetBucketLocation]
+                Resource: !GetAtt IcebergBucket.Arn
+      Tags:
+        - { Key: project, Value: !Ref ProjectPrefix }
+
+  # ---------------------------------------------------------------- cost guardrail
+  ProjectBudget:
+    Type: AWS::Budgets::Budget
+    Condition: HasBudget
+    Properties:
+      Budget:
+        BudgetName: !Sub "${ProjectPrefix}-monthly"
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit:
+          Amount: !Ref MonthlyBudgetUsd
+          Unit: USD
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 50
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref BudgetEmail
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 100
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref BudgetEmail
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 80
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref BudgetEmail
+        - Notification:
+            NotificationType: FORECASTED
+            ComparisonOperator: GREATER_THAN
+            Threshold: 100
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref BudgetEmail
+
+Outputs:
+  LandingBucketName:
+    Description: Use in the Snowflake storage integration and external stages (s3://<name>/).
+    Value: !Ref LandingBucket
+  IcebergBucketName:
+    Description: Use in the Snowflake external volume STORAGE_BASE_URL (s3://<name>/).
+    Value: !Ref IcebergBucket
+  LandingRoleArn:
+    Description: STORAGE_AWS_ROLE_ARN for CREATE STORAGE INTEGRATION.
+    Value: !GetAtt LandingRole.Arn
+  IcebergRoleArn:
+    Description: STORAGE_AWS_ROLE_ARN for CREATE EXTERNAL VOLUME.
+    Value: !GetAtt IcebergRole.Arn
+  Region:
+    Description: Must match the Snowflake account region.
+    Value: !Ref AWS::Region
+  SnowpipeNotification:
+    Description: Whether S3 events are wired to Snowpipe yet (phase 3).
+    Value: !If [HasSqs, "enabled", "not yet - set SnowpipeSqsArn"]

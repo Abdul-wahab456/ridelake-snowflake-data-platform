@@ -1,0 +1,15 @@
+trip_id,leg_number,member_id,member_full_name,date_of_birth,phone,pickup_ts_utc,dropoff_ts_utc,pickup_address,dropoff_address,service_level,distance_miles,trip_status
+TP001475,1,M398362082,"Alvarez, Julie",1983-03-17,(891) 783-9084,2026-12-04 16:46:00,,"007 Simmons Coves Suite 711, Charleneland, FL 32520","5439 Barajas View Apt. 157, Lake Christina, FL 34548",Stretcher,0.00,Cancelled
+TP001481,1,M461415646,"Morales, Ashley",1953-03-29,(018) 366-7525,2026-12-04 17:35:00,2026-12-04 18:05:00,"599 Nicole Drives Apt. 901, Scottchester, FL 33993","9851 Fox Ferry Apt. 826, Davisbury, FL 32877",Ambulatory,11.50,Completed
+TP001485,1,M593303705,"Patterson, Douglas",1981-12-13,(396) 218-5188,2026-12-04 14:15:00,2026-12-04 15:00:00,"7065 Burgess Knolls, West Johnville, FL 34387","64842 Brandy Glens Apt. 572, East Sarahton, FL 34565",Ambulatory,18.00,Completed
+TP001486,1,M271432881,"Summers, Jonathan",1999-07-06,(451) 712-3685,2026-12-04 18:51:00,,"0481 Richardson Summit, Brendastad, FL 32447","64842 Brandy Glens Apt. 572, East Sarahton, FL 34565",Ambulatory,0.00,Cancelled
+TP001487,1,M748245888,"Bailey, Donald",1987-04-12,(291) 486-5281,2026-12-04 13:17:00,2026-12-04 14:00:00,"505 White Forest Suite 733, East Chris, FL 32418","56164 Johnson Path, Williehaven, FL 33829",Stretcher,17.10,Completed
+TP001491,1,M331191390,"Edwards, Jessica",1976-06-19,(452) 711-1161,2026-12-04 17:57:00,,"80988 Santiago Loop Suite 604, Michaelshire, FL 34082","43581 Gary Trail Apt. 133, Houstonborough, FL 34206",Ambulatory,0.00,No Show
+TP001493,1,M331191390,"Edwards, Jessica",1976-06-19,(452) 711-1161,2026-12-04 17:51:00,2026-12-04 18:45:00,"80988 Santiago Loop Suite 604, Michaelshire, FL 34082","5439 Barajas View Apt. 157, Lake Christina, FL 34548",Ambulatory,22.40,Completed
+TP001497,1,M106977991,"Hamilton, Julie",1947-05-01,(172) 400-5045,2026-12-04 15:29:00,2026-12-04 16:20:00,"2386 George Common Suite 937, East Steven, FL 33044","56164 Johnson Path, Williehaven, FL 33829",Wheelchair,21.10,Completed
+TP001501,1,M336696312,"White, Sabrina",1993-04-03,(717) 565-5125,2026-12-04 16:10:00,,"746 Shawn Island Suite 516, Lake Mollymouth, FL 33696","5439 Barajas View Apt. 157, Lake Christina, FL 34548",Ambulatory,0.00,No Show
+TP001506,1,M966647391,"Collins, Amanda",1997-10-06,(359) 774-6886,2026-12-04 16:38:00,,"92407 Spencer Cove, West Christopherburgh, FL 33121","56164 Johnson Path, Williehaven, FL 33829",Wheelchair,0.00,No Show
+TP001513,1,M465341213,"Spencer, Maria",1963-04-28,(352) 904-2284,2026-12-04 15:01:00,2026-12-04 15:30:00,"02053 Smith Greens, East Judyhaven, FL 32469","64842 Brandy Glens Apt. 572, East Sarahton, FL 34565",Ambulatory,10.80,Completed
+TP001517,1,M266944844,"Schultz, Joshua",2008-07-24,(569) 847-8961,2026-12-04 16:23:00,2026-12-04 16:55:00,"836 Beasley Loop, Mariafurt, FL 33707","43581 Gary Trail Apt. 133, Houstonborough, FL 34206",Ambulatory,12.20,Completed
+TP001517,2,M266944844,"Schultz, Joshua",2008-07-24,(569) 847-8961,2026-12-04 18:15:00,2026-12-04 18:46:00,"43581 Gary Trail Apt. 133, Houstonborough, FL 34206","836 Beasley Loop, Mariafurt, FL 33707",Ambulatory,11.80,Completed
+TRAILER,13

@@ -1,0 +1,48 @@
+# RideLake dbt project: SILVER (clean Iceberg tables) -> GOLD (star schema for reporting).
+# Run it through the project tool, which passes your Snowflake connection to dbt:
+#     python ridelake.py dbt build          (build every model + run every test)
+#     python ridelake.py dbt docs generate  (documentation website)
+#
+# Layers (folders under models/):
+#   staging/   stg_*   one per source table: rename, pick columns. EPHEMERAL = no object in
+#                      Snowflake, dbt pastes the SQL into the models that use it.
+#   marts/     dim_*   dimensions: WHO / WHAT / WHERE / WHEN (vendor, market, member, date)
+#              fct_*   facts: WHAT HAPPENED, one row per event, with numbers you add up
+#   reports/   rpt_*   ready-made summaries built from facts + dimensions
+#
+# marts + reports are DYNAMIC TABLES: a table that Snowflake itself keeps up to date from
+# its SELECT. target_lag = downstream means "do not refresh on your own, wait until asked".
+# The task graph asks right after SILVER is loaded (task TSK_GOLD -> FRAMEWORK.SP_REFRESH_GOLD),
+# so GOLD is refreshed only when new data arrived. dbt CREATES them; the tests run by hand
+# (dbt build) AND automatically after every refresh (task TSK_GOLD_TEST, deployed by
+# python ridelake.py snowflake gold-tests).
+# dim_date stays a plain table: a fixed calendar never needs a refresh.
+
+name: ridelake
+version: "1.0.0"
+config-version: 2
+profile: ridelake
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  ridelake:
+    +persist_docs:              # descriptions from the .yml files become Snowflake comments
+      relation: true
+      columns: true
+    staging:
+      +materialized: ephemeral
+    marts:
+      +materialized: dynamic_table
+      +target_lag: downstream
+      +snowflake_warehouse: WH_RIDELAKE_DBT
+      +refresh_mode: AUTO          # Snowflake picks incremental (only changed rows) when it can
+    reports:
+      +materialized: dynamic_table
+      +target_lag: downstream
+      +snowflake_warehouse: WH_RIDELAKE_DBT
+      +refresh_mode: AUTO

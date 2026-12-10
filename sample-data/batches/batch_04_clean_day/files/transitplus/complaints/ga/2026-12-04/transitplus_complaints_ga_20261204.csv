@@ -1,0 +1,7 @@
+complaint_id,trip_id,complaint_ts_utc,description
+C-TP-129,TP001552,2026-12-04 23:41:00,My account shows two charges for the same dialysis ride.
+C-TP-130,TP001537,2026-12-04 22:33:00,Driver arrived 45 minutes late and my mother missed the start of her oncology appointment.
+C-TP-131,TP001547,2026-12-04 21:38:00,The driver was rude and was on the phone the whole trip.
+C-TP-132,TP001544,2026-12-05 01:59:00,Pickup was scheduled for 12:25 PM but the van did not show up until 60 minutes later.
+C-TP-133,TP001520,2026-12-04 22:01:00,Driver marked me as a no-show but I was waiting at the front door the whole time.
+TRAILER,5

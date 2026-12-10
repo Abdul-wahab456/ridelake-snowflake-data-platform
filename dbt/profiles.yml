@@ -1,0 +1,33 @@
+# How dbt connects to Snowflake. NO secrets here: the account, user and key file come from
+# environment variables that `python ridelake.py dbt ...` fills in from your Snowflake CLI
+# connection (~/.snowflake/config.toml, connection "ridelake"). Same key pair as the CLI.
+#
+# dbt uses its own role and warehouse, so its rights and its cost are separate:
+#   role RL_DBT            reads SILVER + CONFIG, builds GOLD (snowflake/07_gold/01_gold_access.sql)
+#   warehouse WH_RIDELAKE_DBT   X-Small, 60 s auto-suspend, under resource monitor RM_RIDELAKE
+
+ridelake:
+  target: dev
+  outputs:
+    dev:
+      type: snowflake
+      account: "{{ env_var('RIDELAKE_SF_ACCOUNT') }}"
+      user: "{{ env_var('RIDELAKE_SF_USER') }}"
+      authenticator: snowflake_jwt
+      private_key_path: "{{ env_var('RIDELAKE_SF_PRIVATE_KEY_PATH') }}"
+      role: RL_DBT
+      warehouse: WH_RIDELAKE_DBT
+      database: RIDELAKE_DEV
+      schema: GOLD
+      threads: 4
+    prod:
+      type: snowflake
+      account: "{{ env_var('RIDELAKE_SF_ACCOUNT') }}"
+      user: "{{ env_var('RIDELAKE_SF_USER') }}"
+      authenticator: snowflake_jwt
+      private_key_path: "{{ env_var('RIDELAKE_SF_PRIVATE_KEY_PATH') }}"
+      role: RL_DBT
+      warehouse: WH_RIDELAKE_DBT
+      database: RIDELAKE_PROD
+      schema: GOLD
+      threads: 4

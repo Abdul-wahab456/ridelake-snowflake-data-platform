@@ -1,0 +1,12 @@
+version: 2
+
+models:
+  - name: rpt_vendor_daily
+    description: >
+      One row per vendor, market and service day: trips, completion rate, miles, billing and
+      complaints. Built from fct_trip_leg / fct_invoice / fct_complaint + dimensions.
+    columns:
+      - name: completion_rate_pct
+        description: Completed legs / all legs x 100.
+      - name: complaints_per_100_trips
+        description: Complaints dated that day / trips that day x 100.

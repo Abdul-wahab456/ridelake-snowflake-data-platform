@@ -1,0 +1,10 @@
+{"invoiceId": "INV-CW-5001", "tripId": "CW-2026-01016", "billedAmount": {"value": 101.46, "currency": "USD"}, "billingDate": "2026-12-01"}
+{"invoiceId": "INV-CW-5002", "tripId": "CW-2026-01020", "billedAmount": {"value": 35.39, "currency": "USD"}, "billingDate": "2026-12-01"}
+{"invoiceId": "INV-CW-5003", "tripId": "CW-2026-01023", "billedAmount": {"value": 88.07, "currency": "USD"}, "billingDate": "2026-12-01"}
+{"invoiceId": "INV-CW-5004", "tripId": "CW-2026-01030", "billedAmount": {"value": 39.29, "currency": "USD"}, "billingDate": "2026-12-01"}
+{"invoiceId": "INV-CW-5005", "tripId": "CW-2026-01044", "billedAmount": {"value": 31.32, "currency": "USD"}, "billingDate": "2026-12-01"}
+{"invoiceId": "INV-CW-5006", "tripId": "CW-2026-01049", "billedAmount": {"value": 71.72, "currency": "USD"}, "billingDate": "2026-12-01"}
+{"invoiceId": "INV-CW-5007", "tripId": "CW-2026-01052", "billedAmount": {"value": 66.26, "currency": "USD"}, "billingDate": "2026-12-01"}
+{"invoiceId": "INV-CW-5008", "tripId": "CW-2026-01054", "billedAmount": {"value": 119.39, "currency": "USD"}, "billingDate": "2026-12-01"}
+{"invoiceId": "INV-CW-5009", "tripId": "CW-2026-01061", "billedAmount": {"value": 58.56, "currency": "USD"}, "billingDate": "2026-12-01"}
+{"invoiceId": "INV-CW-5010", "tripId": "CW-2026-01068", "billedAmount": {"value": 111.1, "currency": "USD"}, "billingDate": "2026-12-01"}

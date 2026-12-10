@@ -1,0 +1,4 @@
+complaint_id,trip_id,complaint_ts_utc,description
+C-TP-122,TP001428,2026-12-04 03:00:00,Dispatcher put me on hold for 60 minutes when I called to confirm my ride.
+C-TP-123,TP001413,2026-12-04 00:13:00,Nobody came to pick me up for my dental visit. I called twice and was told the driver was on the way.
+TRAILER,2
